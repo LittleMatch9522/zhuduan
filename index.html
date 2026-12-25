@@ -18,6 +18,7 @@ article{font:clamp(22px,3vw,30px)/1.95 system-ui;letter-spacing:.035em;color:#94
 article.code{font:19px/1.9 monospace}
 #done,article.read{color:#242321}
 #cursor{color:#454441;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;white-space:pre-wrap}
+#cursor.space{color:#888;text-decoration:none;border-bottom:1px solid currentColor}
 #cursor.bad{color:#ac3636;text-decoration-style:wavy}
 #ime{display:block;width:100%;height:52px;background:#fff;border:1px solid #c9c8c5;padding:10px 14px;resize:none;font:19px/30px system-ui;caret-color:#333;margin-top:14px}
 #ime:focus{outline:none;border-color:#777}
@@ -162,7 +163,7 @@ if(p){state.pos=p.at+n;el.className=(p.k?'code ':'')+(p.read?'read':'')
 if(p.read&&p.rows){let table=document.createElement('table');for(let row of p.rows){let tr=table.insertRow();for(let cell of row)tr.insertCell().textContent=cell}el.append(table)}
 else if(p.read)el.textContent=p.a.join('')
 else{el.innerHTML='<span id="done"></span><span id="cursor"></span><span id="rest"></span>'
-$('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=n===p.a.length?'':p.a[n]==='\n'?'↵\n':p.a[n]===' '?'␣':p.a[n];$('cursor').className=err?'bad':'';$('rest').textContent=p.a.slice(n+1).join('')}
+$('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=n===p.a.length?'':p.a[n]==='\n'?'↵\n':p.a[n];$('cursor').className=err?'bad':p.a[n]===' '?'space':'';$('rest').textContent=p.a.slice(n+1).join('')}
 }else state.pos=Number.MAX_SAFE_INTEGER
 persist()
 $('hint').textContent=storage?'':'无法保存进度'
