@@ -21,6 +21,8 @@ article.code{font:19px/1.9 monospace}
 #cursor.bad{color:#ac3636;text-decoration-style:wavy}
 #ime{display:block;width:100%;height:52px;background:#fff;border:1px solid #c9c8c5;padding:10px 14px;resize:none;font:19px/30px system-ui;caret-color:#333;margin-top:14px}
 #ime:focus{outline:none;border-color:#777}
+#ime[aria-invalid=true]{border-color:#ac3636}
+#next{min-width:3.5em;text-align:right}
 #ime[hidden],#hint:empty{display:none}
 #hint{font-size:14px;color:#963737;margin-top:12px}
 footer{flex-direction:column;padding:24px 0 5vh;gap:6px}
@@ -40,7 +42,7 @@ article:focus{outline:none}
 @media(max-width:520px){header{gap:18px}button,select{font-size:14px}}
 </style>
 <header><button id="paste" class="primary">粘贴文章</button><select aria-label="段长" id="size"><option value="s">单句</option><option value="50">短段 · 50</option><option value="100">中段 · 100</option><option value="200">长段 · 200</option><option value="p">自然段</option><option value="c">自定义</option></select><button id="prefs">设置</button></header>
-<main><h1 id="title"></h1><article tabindex="-1" id="paper"></article><textarea id="ime" rows="1" aria-label="在原文上跟打" autocomplete="off" spellcheck="false"></textarea><div id="hint"></div></main>
+<main><h1 id="title"></h1><article tabindex="-1" id="paper"></article><textarea id="ime" lang="zh-CN" autofocus rows="1" aria-label="在原文上跟打" autocomplete="off" spellcheck="false"></textarea><div id="hint"></div></main>
 <footer><progress id="bar" max="1"></progress><nav><button id="prev">上一段</button><span id="count"></span><button id="next">下一段</button></nav></footer>
 <dialog id="editor"><h2>粘贴 Markdown</h2><textarea id="source" placeholder="把文章粘贴到这里…"></textarea><nav><button onclick="editor.close()">取消</button><button id="start" class="primary">开始跟打</button></nav></dialog>
 <dialog id="settings"><h2>跟打设置</h2><label>自定义段长（字）<input id="limit" type="number" min="1" max="1000"></label><div id="options"></div><p><small>命令按 Shell 代码块或常见命令行识别。只读内容按回车继续。</small></p><nav><button id="clear">清除本地记录</button><button class="primary" id="save">完成</button></nav></dialog>
@@ -143,13 +145,15 @@ for(let j=0;j<a.length;){let end=j+1;while(end<a.length&&end-j<len&&!(state.size
 if(state['t'+k]!=='2')parts.push({a:a.slice(j,end),head,k,rows,at:offset+j,read:k&&state['t'+k]!=='1'})
 j=end}offset+=a.length
 }}
-walk(marked.lexer(state.md));i=parts.findIndex(p=>p.at+p.a.length>state.pos);if(i<0)i=parts.length
+walk(marked.lexer(state.md));i=parts.findIndex(p=>p.at+p.a.length>state.pos||(state.pending&&!p.read&&p.at+p.a.length===state.pos));if(i<0)i=parts.length
 n=i<parts.length?Math.max(0,state.pos-parts[i].at):0;err='';draw()}
 function persist(){try{localStorage.stepRead1=JSON.stringify(state)}catch{storage=false}}
 function focusText(){if(input.hidden){$('paper').focus({preventScroll:true});return}if(!$('editor').open&&!$('settings').open)$('ime').focus({preventScroll:true})}
-function draw(){
+function draw(editing=false){
 let p=parts[i],el=$('paper');el.replaceChildren();el.className=''
-$('prev').disabled=!i;$('next').textContent=p?'下一段':'重新开始'
+state.pending=!!(p&&!p.read&&n===p.a.length&&!err)
+$('prev').disabled=!i;$('next').textContent=state.pending?'确定':p?'下一段':'重新开始'
+$('next').disabled=!!(p&&!p.read&&n>0&&!state.pending&&n===p.a.length)
 $('bar').value=p?(i+n/p.a.length)/parts.length:1
 $('count').textContent=Math.min(i+1,parts.length)+' / '+parts.length
 
@@ -158,10 +162,11 @@ if(p){state.pos=p.at+n;el.className=(p.k?'code ':'')+(p.read?'read':'')
 if(p.read&&p.rows){let table=document.createElement('table');for(let row of p.rows){let tr=table.insertRow();for(let cell of row)tr.insertCell().textContent=cell}el.append(table)}
 else if(p.read)el.textContent=p.a.join('')
 else{el.innerHTML='<span id="done"></span><span id="cursor"></span><span id="rest"></span>'
-$('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=p.a[n]==='\n'?'↵\n':p.a[n]===' '?'␣':p.a[n];$('cursor').className=err?'bad':'';$('rest').textContent=p.a.slice(n+1).join('')}
+$('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=n===p.a.length?'':p.a[n]==='\n'?'↵\n':p.a[n]===' '?'␣':p.a[n];$('cursor').className=err?'bad':'';$('rest').textContent=p.a.slice(n+1).join('')}
 }else state.pos=Number.MAX_SAFE_INTEGER
 persist()
 $('hint').textContent=storage?'':'无法保存进度'
+input.setAttribute('aria-invalid',String(!!err))
 input.hidden=!p||!!p.read
 if(input.hidden)input.value=''
 else{
@@ -169,7 +174,7 @@ else{
  fit()
 }
 
-focusText()}
+if(!editing)focusText()}
 function go(j){input.value="";i=Math.max(0,Math.min(parts.length,j));n=0;err='';draw()}
 const norm=x=>x.normalize('NFKC').replace(/。/g,'.').replace(/[“”]/g,'"').replace(/[‘’]/g,"'")
 function fit(){
@@ -178,25 +183,22 @@ function fit(){
  if(input.selectionEnd===input.value.length)input.scrollTop=input.scrollHeight
 }
 function consume(){
- if(composing||input.hidden)return
- let chars=Array.from(input.value),start=0
+ const p=parts[i]
+ if(composing||input.hidden||!p||p.read)return
  n=0;err=''
- for(let j=0;j<chars.length;j++){
-  let p=parts[i],x=chars[j]
-  if(!p||p.read){start=chars.length;break}
-  if(x!==p.a[n]&&(p.k||norm(x)!==norm(p.a[n]))){err=x;break}
-  if(++n===p.a.length){i++;n=0;start=j+1}
+ for(const x of input.value){
+  if(n>=p.a.length||(x!==p.a[n]&&(p.k||norm(x)!==norm(p.a[n])))){err=x;break}
+  n++
  }
- if(start)input.value=chars.slice(start).join('')
- if(err)input.setSelectionRange(chars.slice(start,start+n).join('').length,input.value.length)
- draw()
+ draw(true)
 }
 let input=$('ime')
 $('paper').onkeydown=e=>{if(e.key==='Enter'&&parts[i]?.read){e.preventDefault();go(i+1)}}
 document.addEventListener('click',e=>{if(!e.target.closest('dialog,button,select,input,textarea')&&!input.hidden)focusText()})
 input.oncompositionstart=()=>composing=true
 input.oncompositionend=()=>{composing=false;setTimeout(consume,0)}
-input.oninput=e=>{if(!composing)consume();else fit()}
+input.onblur=()=>{if(composing){composing=false;consume()}}
+input.oninput=e=>{if(!e.isComposing)composing=false;if(!composing)consume()}
 input.onkeydown=e=>{
  if(composing||e.isComposing||e.keyCode===229)return
  if(e.key==='Enter'&&parts[i]?.a[n]!=='\n')e.preventDefault()
@@ -204,8 +206,8 @@ input.onkeydown=e=>{
 }
 $('paper').onclick=focusText;$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(parts[i]?i+1:0)
 function edit(s){$('source').value=s;$('editor').showModal();$('source').focus()}
-$('paste').onclick=()=>edit('');input.onpaste=e=>{e.preventDefault();edit(e.clipboardData.getData('text/plain'))}
-$('start').onclick=()=>{if(!$('source').value.trim())return;state.md=$('source').value;state.pos=0;$('editor').close();build()}
+$('paste').onclick=()=>edit('');input.onpaste=e=>{const t=e.clipboardData?.getData('text/plain');if(t&&/\n/.test(t)&&!input.value&&!parts[i]?.k){e.preventDefault();edit(t)}}
+$('start').onclick=()=>{if(!$('source').value.trim())return;state.pending=false;state.md=$('source').value;state.pos=0;$('editor').close();build()}
 function settings(){for(let id of ['limit','t1','t2','t3'])$(id).value=state[id]||0;$('settings').showModal()}
 $('prefs').onclick=settings;$('size').value=state.size
 $('size').onchange=()=>{if($('size').value==='c')settings();else{state.size=$('size').value;build()}}
