@@ -127,6 +127,7 @@ const types=['正文','代码','命令','表格']
 for(let k=1;k<=3;k++)$('options').insertAdjacentHTML('beforeend','<label>'+types[k]+'<select id="t'+k+'"><option value="0">只读</option><option value="1">跟打</option><option value="2">跳过</option></select></label>')
 function plain(t){return t.tokens?t.tokens.map(plain).join(''):t.type==='br'?'\n':t.type==='html'?'':t.text||''}
 function build(){
+input.value=""
 parts=[];let head='未命名文章',offset=0
 function walk(tokens){for(let t of tokens){
 if(t.type==='heading'){head=plain(t);continue}
@@ -162,25 +163,45 @@ $('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=p.a[n]==='
 persist()
 $('hint').textContent=storage?'':'无法保存进度'
 input.hidden=!p||!!p.read
+if(input.hidden)input.value=''
+else{
+ if(!input.value&&n)input.value=p.a.slice(0,n).join('')
+ fit()
+}
 
 focusText()}
-function go(j){i=Math.max(0,Math.min(parts.length,j));n=0;err='';draw()}
+function go(j){input.value="";i=Math.max(0,Math.min(parts.length,j));n=0;err='';draw()}
 const norm=x=>x.normalize('NFKC').replace(/。/g,'.').replace(/[“”]/g,'"').replace(/[‘’]/g,"'")
-function type(s){err='';for(let x of s){let p=parts[i];if(!p||p.read||err)break
-if(x!==p.a[n]&&(p.k||norm(x)!==norm(p.a[n]))){err=x;break}
-if(++n===p.a.length){i++;n=0}}draw()}
+function fit(){
+ input.style.height='52px'
+ input.style.height=Math.min(Math.max(52,input.scrollHeight+2),Math.max(112,innerHeight*.28))+'px'
+ if(input.selectionEnd===input.value.length)input.scrollTop=input.scrollHeight
+}
+function consume(){
+ if(composing||input.hidden)return
+ let chars=Array.from(input.value),start=0
+ n=0;err=''
+ for(let j=0;j<chars.length;j++){
+  let p=parts[i],x=chars[j]
+  if(!p||p.read){start=chars.length;break}
+  if(x!==p.a[n]&&(p.k||norm(x)!==norm(p.a[n]))){err=x;break}
+  if(++n===p.a.length){i++;n=0;start=j+1}
+ }
+ if(start)input.value=chars.slice(start).join('')
+ if(err)input.setSelectionRange(chars.slice(start,start+n).join('').length,input.value.length)
+ draw()
+}
 let input=$('ime')
 $('paper').onkeydown=e=>{if(e.key==='Enter'&&parts[i]?.read){e.preventDefault();go(i+1)}}
 document.addEventListener('click',e=>{if(!e.target.closest('dialog,button,select,input,textarea')&&!input.hidden)focusText()})
-input.onblur=()=>{composing=false;input.value=''}
 input.oncompositionstart=()=>composing=true
 input.oncompositionend=()=>{composing=false;setTimeout(consume,0)}
-function consume(){if(!composing&&input.value){let s=input.value;input.value='';type(s)}}
-input.oninput=e=>{if(!e.isComposing)consume();else if(!composing)setTimeout(consume,0)}
-input.onkeydown=e=>{if(composing||e.isComposing||e.keyCode===229)return
-if(e.key==='Backspace'){e.preventDefault();if(err)err='';else n=Math.max(0,n-1);draw()}
-if(e.key==='Enter'){e.preventDefault();if(parts[i]?.read)go(i+1);else if(parts[i]?.a[n]==='\n')type('\n')}
-if(e.key==='Tab'&&parts[i]?.a[n]==='\t'){e.preventDefault();type('\t')}}
+input.oninput=e=>{if(!composing)consume();else fit()}
+input.onkeydown=e=>{
+ if(composing||e.isComposing||e.keyCode===229)return
+ if(e.key==='Enter'&&parts[i]?.a[n]!=='\n')e.preventDefault()
+ if(e.key==='Tab'&&parts[i]?.a[n]==='\t'){e.preventDefault();input.setRangeText('\t',input.selectionStart,input.selectionEnd,'end');consume()}
+}
 $('paper').onclick=focusText;$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(parts[i]?i+1:0)
 function edit(s){$('source').value=s;$('editor').showModal();$('source').focus()}
 $('paste').onclick=()=>edit('');input.onpaste=e=>{e.preventDefault();edit(e.clipboardData.getData('text/plain'))}
