@@ -201,6 +201,7 @@ input.onblur=()=>{if(composing){composing=false;consume()}}
 input.oninput=e=>{if(!e.isComposing)composing=false;if(!composing)consume()}
 input.onkeydown=e=>{
  if(composing||e.isComposing||e.keyCode===229)return
+ if(e.key==='Enter'&&state.pending){e.preventDefault();if(!e.repeat)$('next').click();return}
  if(e.key==='Enter'&&parts[i]?.a[n]!=='\n')e.preventDefault()
  if(e.key==='Tab'&&parts[i]?.a[n]==='\t'){e.preventDefault();input.setRangeText('\t',input.selectionStart,input.selectionEnd,'end');consume()}
 }
