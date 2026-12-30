@@ -1,52 +1,54 @@
 <!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>逐段</title>
 <style>
+:root{color-scheme:light}
+:root.dark{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:#fcfbf9;color:#252423;font:15px system-ui;min-height:100dvh;display:flex;flex-direction:column}
+body{margin:0;background:light-dark(#fcfbf9,#191b1f);color:light-dark(#252423,#edeae5);font:15px system-ui;min-height:100dvh;display:flex;flex-direction:column}
 header,footer,nav,label{display:flex;align-items:center;gap:20px}
 header,main,footer{width:min(760px,89%);margin-inline:auto}
-header{padding:12px 0;border-bottom:1px solid #deddd9}
+header{padding:12px 0;border-bottom:1px solid light-dark(#deddd9,#393d44)}
 button,select,input,textarea{font:inherit;color:inherit;background:transparent;border:0;border-radius:0;padding:10px 0}
 button,select{cursor:pointer}
 #paste{margin-right:auto}
 button:hover:not(:disabled){text-decoration:underline;text-underline-offset:5px}
 button:disabled{opacity:.35}
-:focus-visible{outline:1px dotted #555;outline-offset:3px}
+:focus-visible{outline:1px dotted light-dark(#555,#ccd1d9);outline-offset:3px}
 main{margin-block:auto;padding:56px 0}
-small,nav{color:#676663;font-size:14px}
+small,nav{color:light-dark(#676663,#b0b4bc);font-size:14px}
 h1{font-size:clamp(19px,3vw,23px);line-height:1.55;margin:0 0 28px;font-weight:600}
-article{font:clamp(22px,3vw,30px)/1.95 system-ui;letter-spacing:.035em;color:#949391;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;min-height:3.9em}
+article{font:clamp(22px,3vw,30px)/1.95 system-ui;letter-spacing:.035em;color:light-dark(#949391,#9198a4);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;min-height:3.9em}
 article.code{font:19px/1.9 monospace}
-#done,article.read{color:#242321}
-#cursor{color:#454441;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;white-space:pre-wrap}
-#cursor.space{color:#888;text-decoration:none;border-bottom:1px solid currentColor}
-#cursor.bad{color:#ac3636;text-decoration-style:wavy}
-#ime{display:block;width:100%;height:52px;background:#fff;border:1px solid #c9c8c5;padding:10px 14px;resize:none;font:19px/30px system-ui;caret-color:#333;margin-top:14px}
-#ime:focus{outline:none;border-color:#777}
-#ime[aria-invalid=true]{border-color:#ac3636}
+#done,article.read{color:light-dark(#242321,#faf7ef)}
+#cursor{color:light-dark(#454441,#ffcf83);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;white-space:pre-wrap}
+#cursor.space{color:light-dark(#888,#ffcf83);text-decoration:none;border-bottom:1px solid currentColor}
+#cursor.bad{color:light-dark(#ac3636,#ff9090);text-decoration-style:wavy}
+#ime{display:block;width:100%;height:52px;background:light-dark(#fff,#24272d);border:1px solid light-dark(#c9c8c5,#515660);padding:10px 14px;resize:none;font:19px/30px system-ui;caret-color:light-dark(#333,#faf7ef);margin-top:14px}
+#ime:focus{outline:none;border-color:light-dark(#777,#adb5c2)}
+#ime[aria-invalid=true]{border-color:light-dark(#ac3636,#ff9090)}
 #next{min-width:3.5em;text-align:right}
 #ime[hidden],#hint:empty{display:none}
-#hint{font-size:14px;color:#963737;margin-top:12px}
+#hint{font-size:14px;color:inherit;margin-top:12px}
 footer{flex-direction:column;padding:24px 0 5vh;gap:6px}
 nav{width:100%;justify-content:space-between}
-progress{width:100%;height:2px;appearance:none;border:0;background:#e5e4e1;accent-color:#555}
-progress::-webkit-progress-bar{background:#e5e4e1}
-progress::-webkit-progress-value{background:#555}
-progress::-moz-progress-bar{background:#555}
-dialog{border:0;width:min(560px,94%);padding:28px;color:inherit;background:#fcfbf9}
-dialog::backdrop{background:#2223}
-#source{width:100%;height:38vh;padding:14px 0;font:16px/1.7 monospace;border-block:1px solid #ccc;resize:vertical}
-label{justify-content:space-between;border-bottom:1px solid #ddd;padding:6px 0}
+progress{width:100%;height:2px;appearance:none;border:0;background:light-dark(#e5e4e1,#393d44);accent-color:light-dark(#555,#ccd1d9)}
+progress::-webkit-progress-bar{background:light-dark(#e5e4e1,#393d44)}
+progress::-webkit-progress-value{background:light-dark(#555,#ccd1d9)}
+progress::-moz-progress-bar{background:light-dark(#555,#ccd1d9)}
+dialog{border:0;width:min(560px,94%);padding:28px;color:inherit;background:light-dark(#fcfbf9,#191b1f)}
+dialog::backdrop{background:light-dark(#2223,#0009)}
+#source{width:100%;height:38vh;padding:14px 0;font:16px/1.7 monospace;border-block:1px solid light-dark(#ccc,#444952);resize:vertical}
+label{justify-content:space-between;border-bottom:1px solid light-dark(#ddd,#444952);padding:6px 0}
 input{width:88px}
 table{width:100%;border-collapse:collapse;font-size:18px}
-td,th{padding:8px;border-bottom:1px solid #ccc;text-align:left}
+td,th{padding:8px;border-bottom:1px solid light-dark(#ccc,#444952);text-align:left}
 article:focus{outline:none}
-@media(max-width:520px){header{gap:18px}button,select{font-size:14px}}
+@media(max-width:520px){header{gap:10px;flex-wrap:wrap}button,select{font-size:14px}}
 </style>
-<header><button id="paste" class="primary">粘贴文章</button><select aria-label="段长" id="size"><option value="s">单句</option><option value="50">短段 · 50</option><option value="100">中段 · 100</option><option value="200">长段 · 200</option><option value="p">自然段</option><option value="c">自定义</option></select><button id="prefs">设置</button></header>
+<header><button id="paste" class="primary">粘贴文章</button><select aria-label="段长" id="size"><option value="s">单句</option><option value="50">短段 · 50</option><option value="100">中段 · 100</option><option value="200">长段 · 200</option><option value="p">自然段</option><option value="c">自定义</option></select><button id="theme">深色</button><button id="prefs">设置</button></header>
 <main><h1 id="title"></h1><article tabindex="-1" id="paper"></article><textarea id="ime" lang="zh-CN" autofocus rows="1" aria-label="在原文上跟打" autocomplete="off" spellcheck="false"></textarea><div id="hint"></div></main>
-<footer><progress id="bar" max="1"></progress><nav><button id="prev">上一段</button><span id="count"></span><button id="next">下一段</button></nav></footer>
+<footer><progress id="bar" max="1"></progress><nav><button id="prev" title="Shift + Enter" aria-keyshortcuts="Shift+Enter">上一段</button><span id="count"></span><button id="next" title="Enter" aria-keyshortcuts="Enter">下一段</button></nav></footer>
 <dialog id="editor"><h2>粘贴 Markdown</h2><textarea id="source" placeholder="把文章粘贴到这里…"></textarea><nav><button onclick="editor.close()">取消</button><button id="start" class="primary">开始跟打</button></nav></dialog>
-<dialog id="settings"><h2>跟打设置</h2><label>自定义段长（字）<input id="limit" type="number" min="1" max="1000"></label><div id="options"></div><p><small>命令按 Shell 代码块或常见命令行识别。只读内容按回车继续。</small></p><nav><button id="clear">清除本地记录</button><button class="primary" id="save">完成</button></nav></dialog>
+<dialog id="settings"><h2>跟打设置</h2><label>自定义段长（字）<input id="limit" type="number" min="1" max="1000"></label><div id="options"></div><p><small>命令按 Shell 代码块或常见命令行识别。Enter 下一段，Shift + Enter 上一段。遇到 ↵ 时按 Ctrl + Enter 换行。</small></p><nav><button id="clear">清除本地记录</button><button class="primary" id="save">完成</button></nav></dialog>
 <script>
 /**
  * marked v17.0.5 - a markdown parser
@@ -126,6 +128,13 @@ if(__exports != exports)module.exports = exports;return module.exports}));
 const $=id=>document.getElementById(id),demo='# 音频信号的旅程\n\n声音从哪里来？\n\n当你说话时，空气会随之振动。麦克风把这些振动转换成电信号。\n\n## 采样\n\n每隔一小段时间，记录一次信号的大小，就得到一个采样点。\n\n~~~python\nrate = 48000\n~~~\n\n~~~sh\nadb devices\n~~~\n\n|采样率|每秒采样次数|\n|---|---|\n|48 kHz|48000|\n\n试试粘贴你自己的文章吧。'
 let state={md:demo,pos:0,size:'s',limit:80},parts=[],i=0,n=0,err='',composing=false,storage=true
 try{Object.assign(state,JSON.parse(localStorage.stepRead1||'{}'))}catch{}
+function applyTheme(){
+ document.documentElement.classList.toggle('dark',!!state.dark)
+ $('theme').textContent=state.dark?'浅色':'深色'
+ $('theme').title='切换到'+$('theme').textContent+'模式'
+}
+applyTheme()
+$('theme').onclick=()=>{state.dark=!state.dark;applyTheme();persist();focusText()}
 const types=['正文','代码','命令','表格']
 for(let k=1;k<=3;k++)$('options').insertAdjacentHTML('beforeend','<label>'+types[k]+'<select id="t'+k+'"><option value="0">只读</option><option value="1">跟打</option><option value="2">跳过</option></select></label>')
 function plain(t){return t.tokens?t.tokens.map(plain).join(''):t.type==='br'?'\n':t.type==='html'?'':t.text||''}
@@ -154,7 +163,7 @@ function draw(editing=false){
 let p=parts[i],el=$('paper');el.replaceChildren();el.className=''
 state.pending=!!(p&&!p.read&&n===p.a.length&&!err)
 $('prev').disabled=!i;$('next').textContent=state.pending?'确定':p?'下一段':'重新开始'
-$('next').disabled=!!(p&&!p.read&&n>0&&!state.pending&&n===p.a.length)
+$('next').title=p?'Enter':'重新开始'
 $('bar').value=p?(i+n/p.a.length)/parts.length:1
 $('count').textContent=Math.min(i+1,parts.length)+' / '+parts.length
 
@@ -166,7 +175,7 @@ else{el.innerHTML='<span id="done"></span><span id="cursor"></span><span id="res
 $('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=n===p.a.length?'':p.a[n]==='\n'?'↵\n':p.a[n];$('cursor').className=err?'bad':p.a[n]===' '?'space':'';$('rest').textContent=p.a.slice(n+1).join('')}
 }else state.pos=Number.MAX_SAFE_INTEGER
 persist()
-$('hint').textContent=storage?'':'无法保存进度'
+$('hint').textContent=storage?(p&&!p.read&&p.a[n]==='\n'?'Ctrl + Enter 换行':''):'无法保存进度'
 input.setAttribute('aria-invalid',String(!!err))
 input.hidden=!p||!!p.read
 if(input.hidden)input.value=''
@@ -194,17 +203,27 @@ function consume(){
  draw(true)
 }
 let input=$('ime')
-$('paper').onkeydown=e=>{if(e.key==='Enter'&&parts[i]?.read){e.preventDefault();go(i+1)}}
 document.addEventListener('click',e=>{if(!e.target.closest('dialog,button,select,input,textarea')&&!input.hidden)focusText()})
 input.oncompositionstart=()=>composing=true
 input.oncompositionend=()=>{composing=false;setTimeout(consume,0)}
 input.onblur=()=>{if(composing){composing=false;consume()}}
 input.oninput=e=>{if(!e.isComposing)composing=false;if(!composing)consume()}
-input.onkeydown=e=>{
+$('paper').onkeydown=input.onkeydown=e=>{
  if(composing||e.isComposing||e.keyCode===229)return
- if(e.key==='Enter'&&state.pending){e.preventDefault();if(!e.repeat)$('next').click();return}
- if(e.key==='Enter'&&parts[i]?.a[n]!=='\n')e.preventDefault()
- if(e.key==='Tab'&&parts[i]?.a[n]==='\t'){e.preventDefault();input.setRangeText('\t',input.selectionStart,input.selectionEnd,'end');consume()}
+ if(e.key==='Enter'){
+  e.preventDefault()
+  if(e.repeat||e.altKey)return
+  if(e.ctrlKey||e.metaKey){
+   if(!input.hidden&&parts[i]?.a[n]==='\n'){
+    input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end')
+    consume()
+   }
+  }else if(e.shiftKey){
+   if(i>0)go(i-1)
+  }else if(parts[i])go(i+1)
+  return
+ }
+ if(!input.hidden&&e.key==='Tab'&&parts[i]?.a[n]==='\t'){e.preventDefault();input.setRangeText('\t',input.selectionStart,input.selectionEnd,'end');consume()}
 }
 $('paper').onclick=focusText;$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(parts[i]?i+1:0)
 function edit(s){$('source').value=s;$('editor').showModal();$('source').focus()}
