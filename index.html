@@ -32,10 +32,11 @@ article.code{font:19px/1.9 monospace}
 #hint{font-size:14px;color:inherit;margin-top:12px}
 footer{flex-direction:column;padding:24px 0 5vh;gap:6px}
 nav{width:100%;justify-content:space-between}
-progress{width:100%;height:2px;appearance:none;border:0;background:light-dark(#e5e4e1,#393d44);accent-color:light-dark(#555,#ccd1d9)}
-progress::-webkit-progress-bar{background:light-dark(#e5e4e1,#393d44)}
-progress::-webkit-progress-value{background:light-dark(#555,#ccd1d9)}
-progress::-moz-progress-bar{background:light-dark(#555,#ccd1d9)}
+#bar{width:100%;height:28px;padding:0;margin:0;accent-color:light-dark(#535c68,#b6c5dc);cursor:pointer}
+#jump{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+#page{width:5ch;min-width:3.5ch;padding:5px 2px;text-align:center;color:light-dark(#252423,#edeae5);border:1px solid light-dark(#c9c8c5,#515660);border-radius:5px;appearance:textfield}
+#page::-webkit-inner-spin-button,#page::-webkit-outer-spin-button{appearance:none}
+footer nav{gap:6px;flex-wrap:wrap}
 dialog{border:0;width:min(560px,94%);padding:28px;color:inherit;background:light-dark(#fcfbf9,#191b1f)}
 dialog::backdrop{background:light-dark(#2223,#0009)}
 #source{width:100%;height:38vh;padding:14px 0;font:16px/1.7 monospace;border-block:1px solid light-dark(#ccc,#444952);resize:vertical}
@@ -48,7 +49,7 @@ article:focus{outline:none}
 </style>
 <header><button id="paste" class="primary">粘贴文章</button><select aria-label="段长" id="size"><option value="s">单句</option><option value="50">短段 · 50</option><option value="100">中段 · 100</option><option value="200">长段 · 200</option><option value="p">自然段</option><option value="c">自定义</option></select><button id="theme">深色</button><button id="prefs">设置</button></header>
 <main><h1 id="title"></h1><article tabindex="-1" id="paper"></article><textarea id="ime" lang="zh-CN" autofocus rows="1" aria-label="在原文上跟打" autocomplete="off" spellcheck="false"></textarea><div id="hint"></div></main>
-<footer><progress id="bar" max="1"></progress><nav><button id="prev" title="Shift + Enter" aria-keyshortcuts="Shift+Enter">上一段</button><span id="count"></span><button id="next" title="Enter" aria-keyshortcuts="Enter">下一段</button></nav></footer>
+<footer><input id="bar" type="range" min="1" step="1" aria-label="选择段落"><nav><button id="prev" title="Shift + Enter" aria-keyshortcuts="Shift+Enter">上一段</button><form id="jump"><input id="page" type="number" min="1" step="1" required inputmode="numeric" enterkeyhint="go" aria-label="目标段号"> / <span id="count"></span><button type="submit">跳转</button></form><button id="next" title="Enter" aria-keyshortcuts="Enter">下一段</button></nav></footer>
 <dialog id="editor"><h2>粘贴 Markdown</h2><textarea id="source" placeholder="把文章粘贴到这里…"></textarea><nav><button onclick="editor.close()">取消</button><button id="start" class="primary">开始跟打</button></nav></dialog>
 <dialog id="settings"><h2>跟打设置</h2><label>自定义段长（字）<input id="limit" type="number" min="1" max="1000"></label><div id="options"></div><p><small>命令按 Shell 代码块或常见命令行识别。Enter 下一段，Shift + Enter 上一段。遇到 ↵ 时按 Ctrl + Enter 换行。</small></p><nav><button id="clear">清除本地记录</button><button class="primary" id="save">完成</button></nav></dialog>
 <script>
@@ -166,9 +167,7 @@ let p=parts[i],el=$('paper');el.replaceChildren();el.className=''
 state.pending=!!(p&&!p.read&&n===p.a.length&&!err)
 $('prev').disabled=!i;$('next').textContent=state.pending?'确定':p?'下一段':'重新开始'
 $('next').title=p?'Enter':'重新开始'
-$('bar').value=p?(i+n/p.a.length)/parts.length:1
-$('count').textContent=Math.min(i+1,parts.length)+' / '+parts.length
-
+syncNavigation()
 $('title').textContent=p?p.head:parts.length?'全文已完成':'没有可显示的段落，请检查设置或粘贴正文'
 if(p){state.pos=p.at+n;el.className=(p.k?'code ':'')+(p.read?'read':'')
 if(p.read&&p.rows){let table=document.createElement('table');for(let row of p.rows){let tr=table.insertRow();for(let cell of row)tr.insertCell().textContent=cell}el.append(table)}
@@ -204,6 +203,30 @@ function consume(){
  }
  draw(true)
 }
+const bar=$('bar'),page=$('page')
+function syncNavigation(){
+ const total=parts.length,current=Math.min(i+1,total)
+ bar.max=page.max=Math.max(1,total)
+ bar.disabled=total<2
+ page.disabled=$('jump').querySelector('button').disabled=!total
+ bar.value=current
+ page.value=total?current:''
+ page.style.width=(String(total).length+2)+'ch'
+ $('count').textContent=total
+}
+function jumpTo(number){
+ if(number===i+1){syncNavigation();focusText()}
+ else go(number-1)
+}
+bar.oninput=()=>{page.value=bar.value}
+bar.onchange=()=>jumpTo(bar.valueAsNumber)
+bar.onpointercancel=syncNavigation
+page.onfocus=()=>page.select()
+page.onkeydown=e=>{
+ if(e.key==='Escape'){e.preventDefault();syncNavigation();focusText()}
+}
+$('jump').onsubmit=e=>{e.preventDefault();jumpTo(page.valueAsNumber)}
+document.addEventListener('click',e=>{if(!e.target.closest('#jump,#bar'))syncNavigation()})
 let input=$('ime')
 document.addEventListener('click',e=>{if(!e.target.closest('dialog,button,select,input,textarea')&&!input.hidden)focusText()})
 input.oncompositionstart=()=>composing=true
