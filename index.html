@@ -46,10 +46,18 @@ table{width:100%;border-collapse:collapse;font-size:18px}
 td,th{padding:8px;border-bottom:1px solid light-dark(#ccc,#444952);text-align:left}
 article:focus{outline:none}
 @media(max-width:520px){header{gap:10px;flex-wrap:wrap}button,select{font-size:14px}}
+footer{position:relative}
+#preview{position:absolute;bottom:calc(100% - 12px);width:100%;max-height:45dvh;overflow:hidden;pointer-events:none;padding:16px 20px;border:1px solid light-dark(#deddd9,#515660);border-radius:10px;background:light-dark(#fff,#24272d);box-shadow:0 6px 26px #0002}
+#excerpt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:19px;line-height:1.7;margin-top:6px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.heading h1{margin:0;overflow-wrap:anywhere}
+#copy{flex:none;color:light-dark(#676663,#b0b4bc);font-size:14px}
+#paper,#title{user-select:text;-webkit-user-select:text}
+#cursor.newline::before{content:"↵"}
 </style>
 <header><button id="paste" class="primary">粘贴文章</button><select aria-label="段长" id="size"><option value="s">单句</option><option value="50">短段 · 50</option><option value="100">中段 · 100</option><option value="200">长段 · 200</option><option value="p">自然段</option><option value="c">自定义</option></select><button id="theme">深色</button><button id="prefs">设置</button></header>
-<main><h1 id="title"></h1><article tabindex="-1" id="paper"></article><textarea id="ime" lang="zh-CN" autofocus rows="1" aria-label="在原文上跟打" autocomplete="off" spellcheck="false"></textarea><div id="hint"></div></main>
-<footer><input id="bar" type="range" min="1" step="1" aria-label="选择段落"><nav><button id="prev" title="Shift + Enter" aria-keyshortcuts="Shift+Enter">上一段</button><form id="jump"><input id="page" type="number" min="1" step="1" required inputmode="numeric" enterkeyhint="go" aria-label="目标段号"> / <span id="count"></span><button type="submit">跳转</button></form><button id="next" title="Enter" aria-keyshortcuts="Enter">下一段</button></nav></footer>
+<main><div class="heading"><h1 id="title"></h1><button id="copy" aria-live="polite">复制本段</button></div><article tabindex="-1" id="paper"></article><textarea id="ime" lang="zh-CN" autofocus rows="1" aria-label="在原文上跟打" autocomplete="off" spellcheck="false"></textarea><div id="hint"></div></main>
+<footer><aside id="preview" hidden><small id="caption"></small><div id="excerpt"></div></aside><input id="bar" type="range" min="1" step="1" aria-label="选择段落"><nav><button id="prev" title="Shift + Enter" aria-keyshortcuts="Shift+Enter">上一段</button><form id="jump"><input id="page" type="number" min="1" step="1" required inputmode="numeric" enterkeyhint="go" aria-label="目标段号"> / <span id="count"></span><button type="submit">跳转</button></form><button id="next" title="Enter" aria-keyshortcuts="Enter">下一段</button></nav></footer>
 <dialog id="editor"><h2>粘贴 Markdown</h2><textarea id="source" placeholder="把文章粘贴到这里…"></textarea><nav><button onclick="editor.close()">取消</button><button id="start" class="primary">开始跟打</button></nav></dialog>
 <dialog id="settings"><h2>跟打设置</h2><label>自定义段长（字）<input id="limit" type="number" min="1" max="1000"></label><div id="options"></div><p><small>命令按 Shell 代码块或常见命令行识别。Enter 下一段，Shift + Enter 上一段。遇到 ↵ 时按 Ctrl + Enter 换行。</small></p><nav><button id="clear">清除本地记录</button><button class="primary" id="save">完成</button></nav></dialog>
 <script>
@@ -164,6 +172,7 @@ function persist(){try{localStorage.stepRead1=JSON.stringify(state)}catch{storag
 function focusText(){if(input.hidden){$('paper').focus({preventScroll:true});return}if(!$('editor').open&&!$('settings').open)$('ime').focus({preventScroll:true})}
 function draw(editing=false){
 let p=parts[i],el=$('paper');el.replaceChildren();el.className=''
+$('copy').hidden=!p;$('copy').textContent='复制本段'
 state.pending=!!(p&&!p.read&&n===p.a.length&&!err)
 $('prev').disabled=!i;$('next').textContent=state.pending?'确定':p?'下一段':'重新开始'
 $('next').title=p?'Enter':'重新开始'
@@ -173,7 +182,7 @@ if(p){state.pos=p.at+n;el.className=(p.k?'code ':'')+(p.read?'read':'')
 if(p.read&&p.rows){let table=document.createElement('table');for(let row of p.rows){let tr=table.insertRow();for(let cell of row)tr.insertCell().textContent=cell}el.append(table)}
 else if(p.read)el.textContent=p.a.join('')
 else{el.innerHTML='<span id="done"></span><span id="cursor"></span><span id="rest"></span>'
-$('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=n===p.a.length?'':p.a[n]==='\n'?'↵\n':p.a[n];$('cursor').className=err?'bad':p.a[n]===' '?'space':'';$('rest').textContent=p.a.slice(n+1).join('')}
+$('done').textContent=p.a.slice(0,n).join('');$('cursor').textContent=n===p.a.length?'':p.a[n];$('cursor').className=(p.a[n]==='\n'?'newline ':p.a[n]===' '?'space ':'')+(err?'bad':'');$('rest').textContent=p.a.slice(n+1).join('')}
 }else state.pos=Number.MAX_SAFE_INTEGER
 persist()
 $('hint').textContent=storage?(p&&!p.read&&p.a[n]==='\n'?'Ctrl + Enter 换行':''):'无法保存进度'
@@ -205,6 +214,7 @@ function consume(){
 }
 const bar=$('bar'),page=$('page')
 function syncNavigation(){
+ $('preview').hidden=true
  const total=parts.length,current=Math.min(i+1,total)
  bar.max=page.max=Math.max(1,total)
  bar.disabled=total<2
@@ -218,7 +228,18 @@ function jumpTo(number){
  if(number===i+1){syncNavigation();focusText()}
  else go(number-1)
 }
-bar.oninput=()=>{page.value=bar.value}
+function preview(){
+ const p=parts[bar.valueAsNumber-1]
+ if(!p)return
+ page.value=bar.value
+ $('caption').textContent='第 '+bar.value+' 段 · '+p.head
+ $('excerpt').textContent=p.a.join('')
+ $('preview').hidden=false
+}
+bar.oninput=preview
+bar.onpointerdown=preview
+bar.onpointerup=()=>{$('preview').hidden=true}
+bar.onblur=()=>{$('preview').hidden=true}
 bar.onchange=()=>jumpTo(bar.valueAsNumber)
 bar.onpointercancel=syncNavigation
 page.onfocus=()=>page.select()
@@ -228,7 +249,25 @@ page.onkeydown=e=>{
 $('jump').onsubmit=e=>{e.preventDefault();jumpTo(page.valueAsNumber)}
 document.addEventListener('click',e=>{if(!e.target.closest('#jump,#bar'))syncNavigation()})
 let input=$('ime')
-document.addEventListener('click',e=>{if(!e.target.closest('dialog,button,select,input,textarea')&&!input.hidden)focusText()})
+document.addEventListener('click',e=>{if(getSelection().isCollapsed&&!e.target.closest('dialog,button,select,input,textarea')&&!input.hidden)focusText()})
+let copyTimer
+$('copy').onclick=async()=>{
+ const part=parts[i]
+ if(!part)return
+ clearTimeout(copyTimer)
+ try{
+  await navigator.clipboard.writeText(part.a.join(''))
+  if(parts[i]!==part)return
+  $('copy').textContent='已复制'
+  focusText()
+ }catch{
+  if(parts[i]!==part)return
+  const selection=getSelection()
+  selection.selectAllChildren($('paper'))
+  $('copy').textContent='请手动复制'
+ }
+ copyTimer=setTimeout(()=>{$('copy').textContent='复制本段'},1800)
+}
 input.oncompositionstart=()=>composing=true
 input.oncompositionend=()=>{composing=false;setTimeout(consume,0)}
 input.onblur=()=>{if(composing){composing=false;consume()}}
@@ -250,7 +289,7 @@ $('paper').onkeydown=input.onkeydown=e=>{
  }
  if(!input.hidden&&e.key==='Tab'&&parts[i]?.a[n]==='\t'){e.preventDefault();input.setRangeText('\t',input.selectionStart,input.selectionEnd,'end');consume()}
 }
-$('paper').onclick=focusText;$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(parts[i]?i+1:0)
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(parts[i]?i+1:0)
 function edit(s){$('source').value=s;$('editor').showModal();$('source').focus()}
 $('paste').onclick=()=>edit('');input.onpaste=e=>{const t=e.clipboardData?.getData('text/plain');if(t&&/\n/.test(t)&&!input.value&&!parts[i]?.k){e.preventDefault();edit(t)}}
 $('start').onclick=()=>{if(!$('source').value.trim())return;state.pending=false;state.md=$('source').value;state.pos=0;$('editor').close();build()}
