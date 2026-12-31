@@ -58,7 +58,7 @@ footer{position:relative}
 <header><button id="paste" class="primary">粘贴文章</button><select aria-label="段长" id="size"><option value="s">单句</option><option value="50">短段 · 50</option><option value="100">中段 · 100</option><option value="200">长段 · 200</option><option value="p">自然段</option><option value="c">自定义</option></select><button id="theme">深色</button><button id="prefs">设置</button></header>
 <main><div class="heading"><h1 id="title"></h1><button id="copy" aria-live="polite">复制本段</button></div><article tabindex="-1" id="paper"></article><textarea id="ime" lang="zh-CN" autofocus rows="1" aria-label="在原文上跟打" autocomplete="off" spellcheck="false"></textarea><div id="hint"></div></main>
 <footer><aside id="preview" hidden><small id="caption"></small><div id="excerpt"></div></aside><input id="bar" type="range" min="1" step="1" aria-label="选择段落"><nav><button id="prev" title="Shift + Enter" aria-keyshortcuts="Shift+Enter">上一段</button><form id="jump"><input id="page" type="number" min="1" step="1" required inputmode="numeric" enterkeyhint="go" aria-label="目标段号"> / <span id="count"></span><button type="submit">跳转</button></form><button id="next" title="Enter" aria-keyshortcuts="Enter">下一段</button></nav></footer>
-<dialog id="editor"><h2>粘贴 Markdown</h2><textarea id="source" placeholder="把文章粘贴到这里…"></textarea><nav><button onclick="editor.close()">取消</button><button id="start" class="primary">开始跟打</button></nav></dialog>
+<dialog id="editor"><h2>粘贴 Markdown</h2><textarea id="source" aria-describedby="editKeys" placeholder="把文章粘贴到这里…"></textarea><small id="editKeys">Enter 开始跟打，Shift + Enter 换行</small><nav><button onclick="editor.close()">取消</button><button id="start" class="primary">开始跟打</button></nav></dialog>
 <dialog id="settings"><h2>跟打设置</h2><label>自定义段长（字）<input id="limit" type="number" min="1" max="1000"></label><div id="options"></div><p><small>命令按 Shell 代码块或常见命令行识别。Enter 下一段，Shift + Enter 上一段。遇到 ↵ 时按 Ctrl + Enter 换行。</small></p><nav><button id="clear">清除本地记录</button><button class="primary" id="save">完成</button></nav></dialog>
 <script>
 /**
@@ -292,6 +292,11 @@ $('paper').onkeydown=input.onkeydown=e=>{
 $('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(parts[i]?i+1:0)
 function edit(s){$('source').value=s;$('editor').showModal();$('source').focus()}
 $('paste').onclick=()=>edit('');input.onpaste=e=>{const t=e.clipboardData?.getData('text/plain');if(t&&/\n/.test(t)&&!input.value&&!parts[i]?.k){e.preventDefault();edit(t)}}
+$('source').onkeydown=e=>{
+ if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.keyCode===229)return
+ e.preventDefault()
+ if(!e.repeat)$('start').click()
+}
 $('start').onclick=()=>{if(!$('source').value.trim())return;state.pending=false;state.md=$('source').value;state.pos=0;$('editor').close();build()}
 function settings(){for(let id of ['limit','t1','t2','t3'])$(id).value=state[id]||0;$('settings').showModal()}
 $('prefs').onclick=settings;$('size').value=state.size
